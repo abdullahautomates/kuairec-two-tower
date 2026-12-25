@@ -7,7 +7,7 @@ the videos whose numbers best match a person's are recommended. Meta has
 described the same general idea as one of the retrieval sources behind
 [Instagram Explore](https://engineering.fb.com/2023/08/09/ml-applications/scaling-instagram-explore-recommendations-system/).
 
-![recall@10 for each method](assets/recommender-results.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/recommender-results-dark.svg"><img src="assets/recommender-results.svg" width="100%" alt="recall@10 for each method"></picture>
 
 **0.317 recall@10**, 28% better than popularity and level with a strong
 counting baseline. The model, the four training objectives, the logQ
@@ -40,7 +40,7 @@ flowchart LR
     UV --> D(("Dot<br/>product"))
     VV --> D
     D --> SC["Score all 3,327<br/>candidate videos"] --> T["Top 10"]
-    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
+    classDef key fill:#1f6b4f,stroke:#1f6b4f,color:#ffffff
     class D,T key
 ```
 
@@ -60,7 +60,7 @@ flowchart TD
     SUM --> E{"Better AUC on the<br/>choosing group?"}
     E -->|yes| SV["Keep this epoch"]
     E -->|no| NX["Next epoch"]
-    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
+    classDef key fill:#1f6b4f,stroke:#1f6b4f,color:#ffffff
     class LQ,SUM,E key
 ```
 
@@ -78,7 +78,7 @@ flowchart LR
     CH -->|"pick version and epoch"| FZ["Frozen model"]
     FZ --> FN
     FN --> RP["recall@10, NDCG@10, AUC"]
-    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
+    classDef key fill:#1f6b4f,stroke:#1f6b4f,color:#ffffff
     class LB,FN,RP key
 ```
 
