@@ -40,7 +40,7 @@ flowchart LR
     UV --> D(("Dot<br/>product"))
     VV --> D
     D --> SC["Score all 3,327<br/>candidate videos"] --> T["Top 10"]
-    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
     class D,T key
 ```
 
@@ -60,7 +60,7 @@ flowchart TD
     SUM --> E{"Better AUC on the<br/>choosing group?"}
     E -->|yes| SV["Keep this epoch"]
     E -->|no| NX["Next epoch"]
-    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
     class LQ,SUM,E key
 ```
 
@@ -78,7 +78,7 @@ flowchart LR
     CH -->|"pick version and epoch"| FZ["Frozen model"]
     FZ --> FN
     FN --> RP["recall@10, NDCG@10, AUC"]
-    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    classDef key fill:#18233e,stroke:#6fe5ab,color:#f2f5ff
     class LB,FN,RP key
 ```
 
