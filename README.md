@@ -1,20 +1,86 @@
 # Two-tower video recommender on KuaiRec
 
-A small, carefully tested learning project: a **two-tower retrieval model**
-trained on [KuaiRec](https://kuairec.com), a public dataset from the
-short-video app Kuaishou.
+A two-tower retrieval model in plain PyTorch, trained on 12.5M watch records
+from the short-video app Kuaishou ([KuaiRec](https://kuairec.com)). One neural
+network turns a person into 64 numbers, a second does the same for a video, and
+the videos whose numbers best match a person's are recommended. Meta has
+described the same general idea as one of the retrieval sources behind
+[Instagram Explore](https://engineering.fb.com/2023/08/09/ml-applications/scaling-instagram-explore-recommendations-system/).
 
-One neural network turns a user into a list of 64 numbers, a second network
-does the same for a video, and the videos whose numbers best match a user's are
-recommended. Meta has described the same general idea as one of the retrieval
-sources behind Instagram Explore
-([Scaling the Instagram Explore recommendations system](https://engineering.fb.com/2023/08/09/ml-applications/scaling-instagram-explore-recommendations-system/), 2023).
+![recall@10 for each method](assets/recommender-results.svg)
 
-**What this is not.** It is only the *retrieval* stage of a recommender: the
-step that picks a short list of candidates out of thousands. Real systems add
-several ranking stages on top. It is not Instagram's algorithm, it uses no
-Instagram data, and it is not new research. The value of the project is in how
-the model was tested, and in what went wrong along the way.
+**0.317 recall@10**, 28% better than popularity and level with a strong
+counting baseline. The model, the four training objectives, the logQ
+correction and the scorer are written from scratch, with no recommender
+library.
+
+What's in here:
+
+- **A misleading score, caught.** The obvious label gave recall@10 = 0.887. A
+  rule with no learning at all scored 0.897 on it, so the label was replaced
+  with one that accounts for video length.
+- **Four training objectives compared:** in-batch negatives, hard negatives,
+  liked vs skipped, and a mix of two.
+- **The logQ correction** for popularity bias (Yi et al., RecSys 2019), with a
+  test worked by hand.
+- **An honest test.** Half of the test users pick the model, and the other half
+  are only used to report it. The two main models were each trained five times.
+- **The label checked against real likes** on a second dataset, KuaiRand.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph UT["User tower"]
+        U["User ID"] --> UE["Embedding<br/>7,176 x 64"] --> UL["Linear 64 to 128<br/>ReLU"] --> UV["Linear 128 to 64"]
+    end
+    subgraph VT["Video tower"]
+        V["Video ID"] --> VE["Embedding<br/>10,728 x 64"] --> VL["Linear 64 to 128<br/>ReLU"] --> VV["Linear 128 to 64"]
+    end
+    UV --> D(("Dot<br/>product"))
+    VV --> D
+    D --> SC["Score all 3,327<br/>candidate videos"] --> T["Top 10"]
+    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    class D,T key
+```
+
+The best model answers two questions for every training example, and learns from
+both at once:
+
+```mermaid
+flowchart TD
+    B["Batch of 4,096 liked<br/>(user, video) pairs"] --> Q1["Question 1: which video in this<br/>batch did the user like?"]
+    B --> Q2["Question 2: does the liked video beat<br/>8 this user watched and skipped?"]
+    Q1 --> M["Mask false negatives: repeated videos<br/>and the user's other likes"]
+    M --> LQ["logQ correction: subtract log(q),<br/>q = the video's share of all likes"]
+    LQ --> L1["Softmax cross-entropy"]
+    Q2 --> L2["Softmax cross-entropy<br/>over 9 videos"]
+    L1 --> SUM["Add the losses, Adam step"]
+    L2 --> SUM
+    SUM --> E{"Better AUC on the<br/>choosing group?"}
+    E -->|yes| SV["Keep this epoch"]
+    E -->|no| NX["Next epoch"]
+    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    class LQ,SUM,E key
+```
+
+From raw logs to a reported number:
+
+```mermaid
+flowchart LR
+    RAW["12.5M watch<br/>records"] --> DD["Drop 968,004<br/>exact duplicates"]
+    DD --> AG["10.3M (user, video)<br/>pairs"]
+    AG --> LB["Length-aware label:<br/>107 length groups,<br/>top third is a like"]
+    LB --> TR["Train"]
+    TS["Test: 1,411 users who saw<br/>99.6% of 3,327 videos"] --> CH["Choosing group<br/>705 users"]
+    TS --> FN["Final group<br/>706 users"]
+    TR --> CH
+    CH -->|"pick version and epoch"| FZ["Frozen model"]
+    FZ --> FN
+    FN --> RP["recall@10, NDCG@10, AUC"]
+    classDef key fill:#241f14,stroke:#c6aa70,color:#f6eedd
+    class LB,FN,RP key
+```
 
 **Contents:** [Results](#results-at-a-glance) ·
 [Findings](#what-the-project-found) ·
@@ -24,6 +90,10 @@ the model was tested, and in what went wrong along the way.
 [Label check](#checking-the-label-against-real-likes) ·
 [Limitations](#limitations) ·
 [Run it yourself](#run-it-yourself)
+
+**Scope.** This is the retrieval stage of a recommender, the step that picks a
+short list out of thousands. Real systems add ranking stages on top. It uses
+public data, no Instagram data, and existing published methods.
 
 ## Results at a glance
 
